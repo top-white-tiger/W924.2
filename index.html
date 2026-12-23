@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -79,6 +78,10 @@
       background: #606b80;
     }
 
+    .legacy-btn {
+      background: #475b8c;
+    }
+
     .section-title {
       margin-top: 25px;
       font-weight: bold;
@@ -99,7 +102,7 @@
       color: #304b91;
       margin-top: 12px;
     }
-    
+
     #loginScreen {
       max-width: 570px;
       min-height: 420px;
@@ -245,41 +248,20 @@
     }
 
     @keyframes titleShake {
-      0% {
-        transform: translate(-50%, -50%) rotate(-1deg);
-      }
-      25% {
-        transform: translate(-51%, -49%) rotate(1deg);
-      }
-      50% {
-        transform: translate(-49%, -51%) rotate(-1.5deg);
-      }
-      75% {
-        transform: translate(-50%, -50%) rotate(1deg);
-      }
-      100% {
-        transform: translate(-51%, -50%) rotate(0deg);
-      }
+      0% { transform: translate(-50%, -50%) rotate(-1deg); }
+      25% { transform: translate(-51%, -49%) rotate(1deg); }
+      50% { transform: translate(-49%, -51%) rotate(-1.5deg); }
+      75% { transform: translate(-50%, -50%) rotate(1deg); }
+      100% { transform: translate(-51%, -50%) rotate(0deg); }
     }
 
     @keyframes chaosShake {
-      0% {
-        transform: translate(0, 0) rotate(-2deg);
-      }
-      25% {
-        transform: translate(3px, -2px) rotate(2deg);
-      }
-      50% {
-        transform: translate(-3px, 2px) rotate(-1deg);
-      }
-      75% {
-        transform: translate(2px, 3px) rotate(2deg);
-      }
-      100% {
-        transform: translate(-2px, -3px) rotate(-2deg);
-      }
+      0% { transform: translate(0, 0) rotate(-2deg); }
+      25% { transform: translate(3px, -2px) rotate(2deg); }
+      50% { transform: translate(-3px, 2px) rotate(-1deg); }
+      75% { transform: translate(2px, 3px) rotate(2deg); }
+      100% { transform: translate(-2px, -3px) rotate(-2deg); }
     }
-
 
     #secretVault {
       margin-top: 30px;
@@ -402,8 +384,9 @@
       placeholder="암호화하거나 복호화할 문장을 입력하세요."
     ></textarea>
 
-    <button onclick="encrypt()">암호화</button>
-    <button onclick="decrypt()">복호화</button>
+    <button onclick="encrypt()">암호화 (W924)</button>
+    <button onclick="decrypt()">복호화 (W924)</button>
+    <button class="legacy-btn" onclick="decryptLegacyAction()">전 암호 복호화</button>
 
     <p class="section-title">결과</p>
     <div id="output">결과가 여기에 표시됩니다.</div>
@@ -432,7 +415,6 @@
   </div>
 
   <script>
-
     const secretCodes = [
       { title: "내가 유일하게 외운 암호", code: "BFBC C4C4" },
       { title: "처음 만든 암호", code: "BFBC C4C4 C75C B018 A0C0 AFD8 BA9C CC6C" },
@@ -447,11 +429,9 @@
       { title: "전암호 4", code: "B098 B294 C9C0 AE08 C744 AE30 B2E4 B824" },
       { title: "전암호 5", code: "B9C8 C9C0 B9C9 D76C B9DD C744 AC00 C838" },
       { title: "전암호 6", code: "B098 C544 C9C1 B108 B97C C88B C544 D574" }
-      
     ];
-    
-      
-      
+
+    let hasValidResult = false;
 
     function renderSecretCodes() {
       const list = document.getElementById("secretCodeList");
@@ -600,8 +580,6 @@
 
     function runOrderedHorror() {
       const horrorRows = document.getElementById("horrorRows");
-      const horrorTitle = document.getElementById("horrorTitle");
-
       let rowNumber = 0;
       const rowHeight = 46;
 
@@ -632,7 +610,6 @@
         rowNumber++;
 
         const delay = Math.max(65, 520 - rowNumber * 28);
-
         setTimeout(addRow, delay);
       }
 
@@ -640,7 +617,6 @@
     }
 
     function runChaosHorror() {
-      const horrorRows = document.getElementById("horrorRows");
       const chaosTexts = document.getElementById("chaosTexts");
       const horrorTitle = document.getElementById("horrorTitle");
 
@@ -652,8 +628,7 @@
         text.style.left = Math.random() * 90 + "%";
         text.style.top = Math.random() * 95 + "%";
         text.style.fontSize = (20 + Math.random() * 35) + "px";
-        text.style.animationDuration =
-          (0.06 + Math.random() * 0.14) + "s";
+        text.style.animationDuration = (0.06 + Math.random() * 0.14) + "s";
         text.style.animationDelay = Math.random() * 0.3 + "s";
       }
 
@@ -676,7 +651,6 @@
 
       document.getElementById("loginStatus").textContent = "";
       document.getElementById("warningText").style.display = "none";
-
       document.getElementById("finalNotice").style.display = "block";
 
       confirmationMode = false;
@@ -700,9 +674,7 @@
           .toUpperCase()
           .padStart(4, "0");
 
-        const encrypted =
-          hex[0] + hex[2] + hex[1] + hex[3];
-
+        const encrypted = hex[0] + hex[2] + hex[1] + hex[3];
         result.push(encrypted);
       }
 
@@ -720,10 +692,27 @@
           );
         }
 
-        const hex =
-          token[0] + token[2] + token[1] + token[3];
-
+        const hex = token[0] + token[2] + token[1] + token[3];
         result.push(String.fromCharCode(parseInt(hex, 16)));
+      }
+
+      return result.join("");
+    }
+
+    function decryptLegacy(text) {
+      const tokens = text.trim().split(/\s+/);
+      const result = [];
+
+      for (const token of tokens) {
+        const cleaned = token.replace(/^0x/i, "");
+        if (!/^[0-9A-Fa-f]{1,6}$/.test(cleaned)) {
+          throw new Error(
+            "올바르지 않은 전 암호 형식입니다. 16진수 코드를 공백으로 구분해 입력해주세요."
+          );
+        }
+
+        const codePoint = parseInt(cleaned, 16);
+        result.push(String.fromCodePoint(codePoint));
       }
 
       return result.join("");
@@ -734,25 +723,35 @@
       const output = document.getElementById("output");
       const status = document.getElementById("status");
 
-      if (input.length === 0) {
+      if (input.trim().length === 0) {
         output.textContent = "문장을 먼저 입력해주세요.";
         status.textContent = "";
+        hasValidResult = false;
         return;
       }
 
       try {
-        output.textContent =
-          action === "encrypt"
-            ? encryptW924(input)
-            : decryptW924(input);
+        let resultText = "";
+        let doneMessage = "";
 
-        status.textContent =
-          action === "encrypt"
-            ? "암호화 완료!"
-            : "복호화 완료!";
+        if (action === "encrypt") {
+          resultText = encryptW924(input);
+          doneMessage = "암호화 완료!";
+        } else if (action === "decrypt") {
+          resultText = decryptW924(input);
+          doneMessage = "복호화 완료!";
+        } else if (action === "legacy") {
+          resultText = decryptLegacy(input);
+          doneMessage = "전 암호 복호화 완료!";
+        }
+
+        output.textContent = resultText;
+        status.textContent = doneMessage;
+        hasValidResult = true;
       } catch (error) {
         output.textContent = error.message;
         status.textContent = "";
+        hasValidResult = false;
       }
     }
 
@@ -764,16 +763,15 @@
       showResult("decrypt");
     }
 
+    function decryptLegacyAction() {
+      showResult("legacy");
+    }
+
     async function copyResult() {
       const output = document.getElementById("output").textContent;
       const status = document.getElementById("status");
 
-      if (
-        output === "결과가 여기에 표시됩니다." ||
-        output === "문장을 먼저 입력해주세요." ||
-        output.startsWith("4자리 유니코드") ||
-        output.startsWith("올바르지 않은 암호문")
-      ) {
+      if (!hasValidResult) {
         status.textContent = "복사할 결과가 없습니다.";
         return;
       }
@@ -822,7 +820,7 @@
   </script>
 
 </body>
-</html>
+</html>  
 
 </body>
 </html>
